@@ -1,3 +1,4 @@
+// Downstream change: batch lab uses existing BVH files without a sidecar.
 #include "MocaraEditorModule.h"
 #include "SMocaraWindow.h"
 #include "MocaraSettings.h"
@@ -11,6 +12,8 @@
 #include "MocaraKimodoClient.h"
 #include "Misc/CoreDelegates.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 #define LOCTEXT_NAMESPACE "Mocara"
 
@@ -18,7 +21,10 @@ static const FName MocaraTabName("MocaraTab");
 
 void FMocaraEditorModule::StartupModule()
 {
-	FMocaraSidecarLauncher::Get().StartWatching();
+	if (!FParse::Param(FCommandLine::Get(), TEXT("MocaraBatchLab")))
+	{
+		FMocaraSidecarLauncher::Get().StartWatching();
+	}
 
 	// Shut the sidecar down here rather than in ShutdownModule: this fires while the
 	// HTTP module and the UObject system are still alive, so the graceful /shutdown
@@ -37,7 +43,10 @@ void FMocaraEditorModule::StartupModule()
 
 void FMocaraEditorModule::HandleEnginePreExit()
 {
-	FMocaraSidecarLauncher::Get().StopWatching();
+	if (!FParse::Param(FCommandLine::Get(), TEXT("MocaraBatchLab")))
+	{
+		FMocaraSidecarLauncher::Get().StopWatching();
+	}
 }
 
 void FMocaraEditorModule::ShutdownModule()
@@ -56,7 +65,10 @@ void FMocaraEditorModule::ShutdownModule()
 
 	// Idempotent: normally already done in HandleEnginePreExit. This covers the
 	// plugin being unloaded while the editor keeps running.
-	FMocaraSidecarLauncher::Get().StopWatching();
+	if (!FParse::Param(FCommandLine::Get(), TEXT("MocaraBatchLab")))
+	{
+		FMocaraSidecarLauncher::Get().StopWatching();
+	}
 
 	// UToolMenus and the global tab manager are UObject/Slate singletons; skip them
 	// once teardown has started rather than resurrecting them.
